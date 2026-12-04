@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071a14">
+<title>De Zandloper · Team</title>
+<link rel="stylesheet" href="stijl.css">
+</head>
+<body class="tel">
+
+<section class="s" id="s-meld">
+  <div class="midden">
+    <div class="label">Kerstquiz 2026</div>
+    <h1 class="merk"><i>De</i>Zandloper</h1>
+    <p class="uitleg">Kies een teamnaam. Eén telefoon per team: de uitlegger krijgt hem straks in handen.</p>
+    <form id="meld-form">
+      <input id="naam" maxlength="16" autocomplete="off" placeholder="Teamnaam" required>
+      <div class="label" style="margin-top:8px">Wie zitten er in het team?</div>
+      <p class="uitleg" style="font-size:.92rem;margin-top:-8px">In deze volgorde leggen jullie uit.</p>
+      <div id="spelers"></div>
+      <div class="fout" id="meld-fout"></div>
+      <button class="knop vol">Meedoen</button>
+    </form>
+  </div>
+</section>
+
+<section class="s" id="s-wacht">
+  <div class="midden" style="text-align:center">
+    <div class="label">De Zandloper</div>
+    <h1 id="w-naam" class="naam"></h1>
+    <p class="uitleg" id="w-spelers"></p>
+    <p class="uitleg" id="w-tekst">Aanmelden…</p>
+    <button class="knop omlijnd" id="w-wijzig" hidden>Spelers aanpassen</button>
+  </div>
+</section>
+
+<!-- Ons team is aan de beurt: telefoon naar de uitlegger, die start de tijd. -->
+<section class="s" id="s-klaar">
+  <div class="kop"><span class="mijn"><span class="stip" id="k-stip"></span><span id="k-naam"></span></span><span class="label" id="k-label"></span></div>
+  <div class="midden" style="text-align:center">
+    <div class="loperklein" id="k-loper"></div>
+    <div class="groot" id="k-kop">Jullie zijn aan de beurt!</div>
+    <p class="uitleg" id="k-tekst"></p>
+    <button class="knop vol" id="k-start">Start de tijd</button>
+  </div>
+</section>
+
+<!-- De uitlegger: vijf woorden om aan te tikken. -->
+<section class="s" id="s-woorden">
+  <div class="kop"><span class="mijn"><span class="stip" id="u-stip"></span><span id="u-naam"></span></span><span class="tijd cijfer" id="u-tijd"></span></div>
+  <div class="telling" id="u-telling"></div>
+  <div id="t-woorden"></div>
+  <div class="tip" id="u-tip">Geraden? Tik het woord aan. Per ongeluk? Tik nog een keer.</div>
+</section>
+
+<!-- Een ander team is aan de beurt, of de eindstand. -->
+<section class="s" id="s-kijk">
+  <div class="kop"><span class="mijn"><span class="stip" id="v-stip"></span><span id="v-naam"></span></span><span class="tijd cijfer" id="v-tijd"></span></div>
+  <div class="midden" style="text-align:center">
+    <div class="label" id="v-label"></div>
+    <div class="groot" id="v-kop"></div>
+    <p class="uitleg" id="v-tekst"></p>
+    <div class="lijst" id="v-lijst"></div>
+  </div>
+</section>
+
+<div id="verbinding"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="lib/confetti.min.js"></script>
+<script src="gedeeld.js"></script>
+<script>
+(function () {
+  const S = window.Spel;
+  const $ = (id) => document.getElementById(id);
+  const kamer = (new URLSearchParams(location.search).get("k") || "").toUpperCase();
+  const OPSLAG = "zandloper-team-" + kamer;
+  const NAAMOPSLAG = "zandloper-naam";
+  const confetti = window.confetti ? window.confetti.create(Object.assign(document.body.appendChild(document.createElement("canvas")), { className: "confetti" }), { resize: true }) : () => {};
+  const tril = (p) => { if (navigator.vibrate) navigator.vibrate(p); };
+  const KLEUREN = ["#e2b04a", "#f6d78b", "#f7f0e1", "#ff5a4f"];
+  const RANG = ["eerste", "tweede", "derde", "vierde", "vijfde", "zesde"];
+
+  if (!kamer) { location.href = "index.html"; return; }
+
+  let ik = null;
+  try { ik = JSON.parse(localStorage.getItem(OPSLAG)); } catch {}
+  let staat = null;
+  let gezienOp = 0;
+  let eindOp = 0;
+  let mijnTikken = {};     // "beurt:i" -> goed, zolang het grote scherm het nog niet heeft overgenomen
+  let woordSleutel = "";
+  let gefeest = "";
+
+  const verb = S.verbind("zl-" + kamer, opBericht);
+  $("k-loper").innerHTML = S.loper("t");
+  S.zand($("k-loper").querySelector(".loper"), 1);
+
+  function opBericht(m) {
+    if (!m || m.type !== "staat") return;
+    gezienOp = Date.now();
+    const vorig = staat;
+    staat = m;
+    eindOp = (m.fase === "loopt" && !m.pauze) || m.fase === "aftel" ? Date.now() + m.rest : 0;
+    if (ik && (m.weg || []).includes(ik.id)) {
+      localStorage.removeItem(OPSLAG); ik = null;
+      $("meld-fout").textContent = "De quizmaster heeft jullie team verwijderd. Kies opnieuw een naam.";
+    }
+    if (ik && m.fase === "lobby" && !m.teams.find((t) => t.id === ik.id)) meld();
+    // Onze beurt begint: trillen.
+    if (ik && m.aanZet === ik.id && m.fase === "klaar" && (!vorig || vorig.beurt !== m.beurt)) tril([60, 40, 60]);
+    if (ik && m.aanZet === ik.id && m.fase === "loopt" && vorig && vorig.fase !== "loopt") tril(120);
+    if (ik && m.aanZet === ik.id && m.fase === "telling" && vorig && vorig.fase === "loopt") tril([200, 80, 200]);
+    // Tikken die het grote scherm nog niet heeft: opnieuw sturen.
+    if (ik && m.aanZet === ik.id && (m.fase === "loopt" || m.fase === "telling")) {
+      Object.keys(mijnTikken).forEach((sl) => {
+        const [b, i] = sl.split(":").map(Number);
+        if (b !== m.beurt) { delete mijnTikken[sl]; return; }
+        if (!!m.goed[i] === mijnTikken[sl]) delete mijnTikken[sl];
+        else verb.stuur({ type: "tik", id: ik.id, beurt: b, i, goed: mijnTikken[sl] });
+      });
+    } else mijnTikken = {};
+    teken();
+  }
+
+  function meld() { verb.stuur({ type: "meld", id: ik.id, naam: ik.naam, spelers: ik.spelers || [] }); }
+  if (ik) meld(); else verb.stuur({ type: "vraag" });
+
+  try { $("naam").value = localStorage.getItem(NAAMOPSLAG) || ""; } catch {}
+  $("spelers").innerHTML = [1, 2, 3, 4].map((i) => `<input class="speler" maxlength="20" autocomplete="off" placeholder="Speler ${i}" ${i === 1 ? "required" : ""}>`).join("");
+  let wijzigen = false;
+  const spelersUitForm = () => [...document.querySelectorAll(".speler")].map((x) => x.value.trim()).filter(Boolean);
+  $("w-wijzig").onclick = () => {
+    wijzigen = true;
+    $("naam").value = ik.naam; $("naam").disabled = true;
+    document.querySelectorAll(".speler").forEach((x, i) => { x.value = (ik.spelers || [])[i] || ""; });
+    teken();
+  };
+  $("meld-form").onsubmit = (e) => {
+    e.preventDefault();
+    if (wijzigen && ik) {
+      ik.spelers = spelersUitForm();
+      localStorage.setItem(OPSLAG, JSON.stringify(ik));
+      wijzigen = false; $("naam").disabled = false;
+      meld(); teken();
+      return;
+    }
+    const naam = $("naam").value.trim();
+    if (!naam) return;
+    if (staat && staat.teams.some((t) => t.naam.toLowerCase() === naam.toLowerCase())) { $("meld-fout").textContent = "Die naam is al gekozen."; return; }
+    if (staat && staat.fase !== "lobby") { $("meld-fout").textContent = "Het spel is al begonnen. Vraag de quizmaster even om hulp."; return; }
+    ik = { id: S.id(), naam, spelers: spelersUitForm() };
+    localStorage.setItem(OPSLAG, JSON.stringify(ik));
+    localStorage.setItem(NAAMOPSLAG, naam);
+    tril(30);
+    meld();
+    teken();
+  };
+
+  $("k-start").onclick = () => {
+    if (!staat || staat.fase !== "klaar" || staat.aanZet !== ik.id) return;
+    tril(40);
+    $("k-start").disabled = true;
+    verb.stuur({ type: "start", id: ik.id, beurt: staat.beurt });
+    setTimeout(() => { $("k-start").disabled = false; }, 2500);
+  };
+
+  $("t-woorden").onclick = (e) => {
+    const b = e.target.closest(".twoord");
+    if (!b || b.disabled || !staat || !ik || staat.aanZet !== ik.id) return;
+    if (!(staat.fase === "loopt" || staat.fase === "telling") || staat.pauze) return;
+    const i = Number(b.dataset.i);
+    const goed = !isGoed(i);
+    mijnTikken[staat.beurt + ":" + i] = goed;
+    tril(goed ? 35 : [15, 30, 15]);
+    verb.stuur({ type: "tik", id: ik.id, beurt: staat.beurt, i, goed });
+    teken();
+  };
+
+  function isGoed(i) {
+    const sl = staat.beurt + ":" + i;
+    return sl in mijnTikken ? mijnTikken[sl] : !!staat.goed[i];
+  }
+
+  function toon(id) { ["s-meld", "s-wacht", "s-klaar", "s-woorden", "s-kijk"].forEach((s) => $(s).classList.toggle("aan", s === id)); }
+  function mijnTeam() { return staat && ik && staat.teams.find((t) => t.id === ik.id); }
+  function kopTeam(pre, t) {
+    $(pre + "-stip").className = "stip";
+    $(pre + "-stip").style.cssText = `background:${t.kleur};color:${t.kleur}`;
+    $(pre + "-naam").textContent = t.naam + " · " + S.getal(t.totaal);
+  }
+
+  function teken() {
+    if (!ik || wijzigen) return toon("s-meld");
+    const t = mijnTeam();
+    if (!staat || staat.fase === "lobby" || !t) {
+      $("w-naam").textContent = ik.naam;
+      const w = $("w-tekst");
+      if (!staat && geenSpel) w.innerHTML = geenSpel;
+      else if (!staat || !t) w.textContent = staat && staat.fase !== "lobby" ? "Het spel is al begonnen. Vraag de quizmaster even om hulp." : staat && staat.teams.length >= S.TEAMKLEUREN.length ? "Het spel zit vol. Vraag de quizmaster even om hulp." : "Aanmelden…";
+      else w.textContent = "Je doet mee. We wachten tot de quizmaster begint.";
+      const sp = (t && t.spelers) || ik.spelers || [];
+      $("w-spelers").innerHTML = sp.length ? "Uitleggers, in deze volgorde: <b>" + sp.map(S.esc).join(", ") + "</b>" : "";
+      $("w-wijzig").hidden = !(staat && staat.fase === "lobby" && t);
+      return toon("s-wacht");
+    }
+    if (staat.fase === "einde") return tekenEinde(t);
+    const wij = staat.aanZet === ik.id;
+
+    if (wij && (staat.fase === "klaar" || staat.fase === "aftel")) {
+      toon("s-klaar");
+      kopTeam("k", t);
+      $("k-label").textContent = "Ronde " + staat.ronde + " van " + staat.rondes;
+      const wie = RANG[staat.ronde - 1] || staat.ronde + "e";
+      if (staat.fase === "klaar") {
+        const aan = staat.uitlegger ? `<b>${S.esc(staat.uitlegger)}</b>` : `de <b>${wie} uitlegger</b>`;
+        $("k-kop").textContent = staat.uitlegger ? staat.uitlegger + " legt uit!" : "Jullie zijn aan de beurt!";
+        $("k-tekst").innerHTML = `Geef de telefoon aan ${aan}. Alleen die kijkt mee. Klaar? Tik op <b>Start</b>: dan zie je ${staat.n} woorden en loopt het zand.`;
+        $("k-start").hidden = false;
+      } else {
+        $("k-kop").textContent = "Klaar voor de start…";
+        $("k-tekst").textContent = "Zo meteen verschijnen de woorden.";
+        $("k-start").hidden = true;
+      }
+      return;
+    }
+
+    if (wij && (staat.fase === "loopt" || staat.fase === "telling")) {
+      toon("s-woorden");
+      kopTeam("u", t);
+      const woorden = staat.woorden || [];
+      const open = !staat.pauze;
+      const sleutel = staat.beurt + "|" + woorden.join(",");
+      if (sleutel !== woordSleutel) {
+        woordSleutel = sleutel;
+        $("t-woorden").innerHTML = woorden.map((w, i) => `<button class="twoord" data-i="${i}">${S.esc(w)}</button>`).join("");
+      }
+      [...$("t-woorden").children].forEach((el, i) => { el.classList.toggle("goed", isGoed(i)); el.disabled = !open; });
+      const n = woorden.filter((w, i) => isGoed(i)).length;
+      if (staat.fase === "telling") {
+        $("u-telling").textContent = "Tijd is om! " + n + " van " + woorden.length + " geraden";
+        $("u-tip").textContent = "Klopt het? Je kunt nog verbeteren tot de quizmaster verder gaat.";
+      } else {
+        $("u-telling").textContent = staat.pauze ? "Even pauze" : n ? n + " geraden" : "";
+        $("u-tip").textContent = "Geraden? Tik het woord aan. Per ongeluk? Tik nog een keer.";
+      }
+      tekenTijd();
+      return;
+    }
+
+    // Een ander team is aan de beurt.
+    toon("s-kijk");
+    kopTeam("v", t);
+    $("v-label").textContent = "Ronde " + staat.ronde + " van " + staat.rondes;
+    const ander = S.esc(staat.aanZetNaam);
+    $("v-kop").innerHTML = `<span style="color:${staat.aanZetKleur}">${ander}</span> is aan de beurt`;
+    $("v-tekst").innerHTML = {
+      klaar: "Even wachten tot de uitlegger klaar is.",
+      aftel: "Daar gaat ie…",
+      loopt: (staat.uitlegger ? S.esc(staat.uitlegger) + " legt uit. " : "") + "Ssst, luister mee. Raden mag alleen hun eigen team.",
+      telling: "De tijd is om. " + staat.goed.filter(Boolean).length + " woorden geraden.",
+    }[staat.fase] || "";
+    zetLijst(staat.fase === "klaar" || staat.fase === "telling" ? ranglijst() : "");
+    tekenTijd();
+  }
+
+  function tekenTijd() {
+    const el = staat && staat.aanZet === (ik && ik.id) ? $("u-tijd") : $("v-tijd");
+    $("u-tijd").textContent = ""; $("v-tijd").textContent = "";
+    if (!staat || staat.fase !== "loopt") return;
+    const s = staat.pauze ? Math.ceil(staat.rest / 1000) : Math.max(0, Math.ceil((eindOp - Date.now()) / 1000));
+    el.textContent = staat.pauze ? "pauze" : s;
+    el.classList.toggle("bijna", !staat.pauze && s <= 5);
+  }
+  setInterval(tekenTijd, 250);
+
+  // Alleen vervangen als er iets verandert, anders begint de animatie elke 2 seconden opnieuw.
+  let lijstNu = null;
+  function zetLijst(h) { if (lijstNu !== h) { lijstNu = h; $("v-lijst").innerHTML = h; } }
+  const plaatsVan = (x) => 1 + staat.teams.filter((y) => y.totaal > x.totaal).length;
+  function ranglijst() {
+    const rang = [...staat.teams].sort((a, b) => b.totaal - a.totaal);
+    return rang.map((x, i) => `<div class="rij ${x.id === ik.id ? "wij" : ""}" style="animation-delay:${100 + i * 80}ms"><span class="plaats">${plaatsVan(x)}</span><span class="stip" style="background:${x.kleur};color:${x.kleur}"></span><span class="naam">${S.esc(x.naam)}</span><b>${S.getal(x.totaal)}</b></div>`).join("");
+  }
+
+  function tekenEinde(t) {
+    toon("s-kijk");
+    kopTeam("v", t);
+    $("v-label").textContent = "Eindstand";
+    if (!staat.klaarOp) { $("v-kop").textContent = "Kijk naar het grote scherm…"; $("v-tekst").textContent = ""; zetLijst(""); return; }
+    const plaats = plaatsVan(t);
+    const gedeeld = staat.teams.filter((y) => y.totaal === t.totaal).length > 1;
+    $("v-kop").textContent = plaats === 1 ? (gedeeld ? "Gedeeld eerste plaats!" : "Jullie hebben gewonnen!") : "Jullie werden nummer " + plaats + (gedeeld ? " (gedeeld)" : "");
+    $("v-tekst").textContent = "Dank voor het meespelen.";
+    zetLijst(ranglijst());
+    if (plaats === 1 && gefeest !== "einde") { gefeest = "einde"; tril([100, 50, 100, 50, 250]); confetti({ particleCount: 200, spread: 100, origin: { y: 0.6 }, colors: [...KLEUREN, t.kleur] }); }
+  }
+
+  // Geen antwoord van een groot scherm: waarschijnlijk een verkeerde code.
+  const begin = Date.now();
+  let geenSpel = "";
+  setInterval(() => {
+    if (!gezienOp && !geenSpel && Date.now() - begin > 7000) {
+      geenSpel = `Geen spel gevonden met code ${S.esc(kamer)}. Klopt de code op het grote scherm? <a href="index.html">Andere code invullen</a>`;
+      $("meld-fout").innerHTML = geenSpel;
+      teken();
+    }
+  }, 1000);
+
+  setInterval(() => {
+    const weg = gezienOp && Date.now() - gezienOp > 6000;
+    $("verbinding").textContent = !gezienOp ? "Verbinden…" : weg ? "Geen verbinding met het grote scherm…" : "";
+    if (!gezienOp || weg) verb.stuur({ type: "vraag" });
+  }, 3000);
+
+  teken();
+})();
+</script>
+</body>
+</html>
