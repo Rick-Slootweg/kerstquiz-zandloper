@@ -333,3 +333,40 @@ body { background: radial-gradient(ellipse at 50% 25%, #1b4835, transparent 75%)
 #kaartvan figcaption { margin-top: 1.2vh; font-weight: 600; font-size: clamp(.9rem, 1.2vw, 1.4rem); }
 #kaartvan b { font-weight: 900; }
 #fkaart + #score { margin-top: 2.4vh; }
+
+/* ===== De hele ronde in de stijl van Finns 30 Seconds-kaartjes (9 december) =====
+   Donkere showroom, crème kaarten, donkergroene vette letters, koper als accent. Strakke schreefloze
+   letters in hoofdletters in plaats van de sierletter. Deze laag staat bewust onderaan: hij overschrijft
+   de oude kleuren en letters. */
+:root {
+  --den: #241d18; --den-diep: #15110e; --den-licht: #34291f;
+  --goud: #c8955a; --goud-licht: #ecc89a; --goud-diep: #8a6236;
+  --ivoor: #f6f1e7; --inkt: #1d3b2e; --zacht: #cdbfad;
+  --kop: "Helvetica Neue", Arial, sans-serif;
+  --groen: #1d3b2e;
+}
+body { font-family: "Helvetica Neue", Arial, sans-serif; background: radial-gradient(ellipse 80% 70% at 50% 35%, #3a2d22, transparent 75%), var(--den-diep); }
+/* Op het grote scherm: de showroom van de kaartjes, wazig en donker, als achtergrond. */
+body.grootscherm { background: linear-gradient(180deg, rgba(21,17,14,.80), rgba(21,17,14,.92)), url("fotos/kop.jpg") center / cover fixed, var(--den-diep); }
+h1, h2, h3, .merk { font-family: var(--kop); font-weight: 900; text-transform: uppercase; letter-spacing: .01em; }
+.merk i { font-style: normal; font-weight: 900; color: var(--goud); font-size: .5em; vertical-align: .55em; }
+.label { color: var(--goud); }
+.knop { border-radius: 10px; background: var(--ivoor); color: var(--groen); box-shadow: inset 0 -4px 0 var(--goud), 0 6px 18px rgba(0,0,0,.35); font-weight: 900; text-transform: uppercase; letter-spacing: .03em; }
+.knop.omlijnd { background: transparent; color: var(--ivoor); box-shadow: inset 0 0 0 2px var(--goud); }
+#wie, #score, #sec, #stand .plaats, #stand .rij b, .pil b { font-family: var(--kop); }
+#wie { text-transform: uppercase; letter-spacing: .01em; }
+#wie-sub b { font-family: var(--kop); font-weight: 900; }
+#score { color: var(--ivoor); text-transform: uppercase; font-size: clamp(1.5rem, 2.8vw, 3rem); }
+#sec { color: var(--ivoor); }
+#stand .rij { background: var(--ivoor); color: var(--groen); border-radius: 10px; box-shadow: none; }
+#stand .rij.eerste { background: var(--ivoor); box-shadow: inset 0 0 0 3px var(--goud), 0 0 40px rgba(200,149,90,.35); }
+#stand .plaats, #stand .rij b { color: var(--groen); }
+#lobby .uitleg b, .tel .uitleg b { color: var(--goud-licht); }
+#fkaart { max-width: 66vw; box-shadow: 0 2vh 6vh rgba(0,0,0,.6); }
+#fkaart .fkop { border-bottom-color: var(--goud); }
+/* Koperen zandloper in Finns koper. */
+.loper linearGradient[id$="koper"] stop:nth-child(1), .loper linearGradient[id$="koperpaal"] stop:nth-child(2) { stop-color: #ecc89a; }
+.loper linearGradient[id$="koper"] stop:nth-child(2) { stop-color: #b98a55; }
+.loper linearGradient[id$="koper"] stop:nth-child(3), .loper linearGradient[id$="koperpaal"] stop:nth-child(1), .loper linearGradient[id$="koperpaal"] stop:nth-child(3) { stop-color: #6e4a28; }
+/* Telefoon: crème invoervelden en kaarten op de donkere showroomkleur. */
+.tel input { border-radius: 10px; }
