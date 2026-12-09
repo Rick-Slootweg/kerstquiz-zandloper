@@ -273,3 +273,33 @@ kbd { font: 700 0.72em "Figtree", sans-serif; padding: 0.2em 0.55em; border-radi
 
 /* Ingebed in De Kerstquiz: de grote quiz regelt een nieuw spel, niet de ronde. */
 .ingebed #nieuw { display: none !important; }
+
+
+/* Visuele regie, december 2026: bediening en scherminhoud houden de hoofdrol. */
+html { scrollbar-color: var(--goud, var(--inkt)) transparent; scrollbar-width: thin; }
+::selection { background: var(--goud, var(--marker, #ffd23f)); color: var(--inkt, #1a050b); }
+input, textarea { caret-color: var(--goud, var(--inkt)); }
+button, input { touch-action: manipulation; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--goud, var(--inkt)); outline-offset: 5px; }
+h1,h2,h3 { text-wrap: balance; }
+.uitleg { text-wrap: pretty; }
+@media (min-width: 700px) {
+  .tel .s:not(#s-ronde) { padding-left: max(32px, calc((100vw - 760px)/2)); padding-right: max(32px, calc((100vw - 760px)/2)); }
+  .tel .uitleg { font-size: 1.2rem; }
+  .tel input { min-height: 64px; }
+  .tel .knop { min-height: 60px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+:root { --zacht: #c1d0c6; }
+body { background: radial-gradient(ellipse at 50% 25%, #1b4835, transparent 75%), #061a14; }
+.knop { border-radius: 10px; }
+.twoord { border-radius: 10px; box-shadow: 0 8px 20px #0002; }
+.tel .teamchip { border-radius: 8px; }
+.tel .lijst .rij { border-radius: 8px; padding: 16px; }
+@media (min-width:700px) { .twoord { font-size: 1.65rem; min-height: 70px; } }
+
+#lobby h1 { font-size: clamp(3rem, 5.6vw, 6.5rem); }
+#lobby .loperklein { height: 54vh; }
