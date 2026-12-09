@@ -370,3 +370,6 @@ h1, h2, h3, .merk { font-family: var(--kop); font-weight: 900; text-transform: u
 .loper linearGradient[id$="koper"] stop:nth-child(3), .loper linearGradient[id$="koperpaal"] stop:nth-child(1), .loper linearGradient[id$="koperpaal"] stop:nth-child(3) { stop-color: #6e4a28; }
 /* Telefoon: crème invoervelden en kaarten op de donkere showroomkleur. */
 .tel input { border-radius: 10px; }
+
+/* In De Kerstquiz zijn de teams er al en openen de telefoons de ronde vanzelf: geen QR-code. */
+.ingebed .qrkaart { display: none !important; }
