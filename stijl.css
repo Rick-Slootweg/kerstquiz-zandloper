@@ -304,9 +304,32 @@ body { background: radial-gradient(ellipse at 50% 25%, #1b4835, transparent 75%)
 #lobby h1 { font-size: clamp(3rem, 5.6vw, 6.5rem); }
 #lobby .loperklein { height: 54vh; }
 
-/* Het kaartje van een collega: foto in een gouden lijstje met de naam ernaast (alleen beamer). */
-#kaartvan { display: flex; align-items: center; gap: 1.2vw; margin-top: 3.5vh; font-size: clamp(1.1rem, 1.7vw, 1.8rem); color: var(--zacht); font-weight: 600; }
+
+/* De kaart in de stijl van Finns 30 Seconds-kaartjes: kopbalk met de showroom, crème vlak,
+   de vijf woorden onder elkaar en rechts de foto van de collega van wie het kaartje is. */
+#fkaart { --fgroen: #1d3b2e; --fkoper: #b98a55; margin-top: 3vh; max-width: 64vw; border-radius: 14px; overflow: hidden; background: #f6f1e7; box-shadow: 0 2vh 5vh rgba(0,0,0,.45); font-family: "Helvetica Neue", Arial, sans-serif; }
+#fkaart .fkop { position: relative; display: flex; align-items: flex-end; justify-content: space-between; padding: 2.2vh 2.2vw 1.6vh; color: #fff; border-bottom: 4px solid var(--fkoper);
+  background: linear-gradient(90deg, rgba(20,16,12,.78), rgba(20,16,12,.35)), url("fotos/kop.jpg") center 40% / cover, #3a2d22; }
+#fkaart .fkop b { display: block; font-weight: 900; font-size: clamp(1.8rem, 3.6vw, 4rem); line-height: .95; letter-spacing: .01em; text-transform: uppercase; }
+#fkaart .fkop small { display: block; margin-top: .6vh; font-weight: 700; font-size: clamp(.8rem, 1vw, 1.15rem); text-transform: uppercase; letter-spacing: .04em; opacity: .92; }
+#fnr { font-weight: 700; font-size: clamp(.8rem, 1vw, 1.15rem); opacity: .85; }
+#fkaart .flijf { display: grid; grid-template-columns: 1fr auto; gap: 2vw; align-items: center; padding: 2.4vh 2.4vw 2.6vh; }
+#fkaart #kaarten { display: flex; flex-direction: column; gap: 0.9vh; margin: 0; perspective: 1400px; }
+#fkaart .kaartje { flex: none; max-width: none; aspect-ratio: auto; height: 5.6vh; transition: transform 600ms var(--veer); }
+#fkaart .kaartje > div { border-radius: 8px; justify-content: flex-start; text-align: left; padding: 0 1vw; gap: 1vw; box-shadow: none; flex-direction: row; }
+#fkaart .kaartje .rug { background: transparent; color: var(--fgroen); }
+#fkaart .kaartje .voor { transform: rotateX(180deg); background: transparent; color: var(--fgroen); }
+#fkaart .kaartje.om { transform: rotateX(180deg); }
+#fkaart .bol { flex: none; width: .9vh; height: .9vh; border-radius: 50%; background: var(--fgroen); }
+#fkaart .streep { height: 2.6vh; width: 60%; border-radius: 99px; background: repeating-linear-gradient(90deg, #ddd3c2 0 2.4vh, transparent 2.4vh 3.2vh); }
+#fkaart .kaartje .voor .w { font-family: inherit; font-weight: 800; font-size: clamp(1.4rem, 2.6vw, 3rem); line-height: 1; color: var(--fgroen); white-space: nowrap; }
+#fkaart .kaartje .voor .vink { font-family: inherit; font-weight: 900; font-size: 3.4vh; color: var(--fgroen); }
+#fkaart .kaartje.goed .voor { background: linear-gradient(90deg, var(--goud-licht), rgba(246,215,139,.25)); box-shadow: none; }
+#fkaart .kaartje.mis .voor { background: transparent; opacity: .45; }
+#fkaart .kaartje.mis .voor .w { text-decoration: line-through; text-decoration-thickness: 3px; text-decoration-color: rgba(29,59,46,.5); }
+#kaartvan { margin: 0; text-align: center; color: var(--fgroen); }
 #kaartvan[hidden] { display: none; }
-#kaartvan img { width: clamp(5rem, 11vh, 9rem); height: clamp(5rem, 11vh, 9rem); object-fit: cover; object-position: 50% 25%; border-radius: 50%; box-shadow: 0 0 0 0.45vh var(--goud), 0 1.2vh 3vh #0007; }
-#kaartvan b { color: var(--ivoor); font-family: var(--kop); font-weight: 900; font-size: 1.35em; }
-#kaartvan + #kaarten { margin-top: 3.5vh; }
+#kaartvan img { display: block; width: clamp(9rem, 24vh, 17rem); aspect-ratio: 1; object-fit: cover; object-position: 50% 22%; border-radius: 12px; border: .6vh solid #fff; box-shadow: 0 1vh 2.4vh rgba(0,0,0,.22); }
+#kaartvan figcaption { margin-top: 1.2vh; font-weight: 600; font-size: clamp(.9rem, 1.2vw, 1.4rem); }
+#kaartvan b { font-weight: 900; }
+#fkaart + #score { margin-top: 2.4vh; }
