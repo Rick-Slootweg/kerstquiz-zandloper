@@ -303,3 +303,10 @@ body { background: radial-gradient(ellipse at 50% 25%, #1b4835, transparent 75%)
 
 #lobby h1 { font-size: clamp(3rem, 5.6vw, 6.5rem); }
 #lobby .loperklein { height: 54vh; }
+
+/* Het kaartje van een collega: foto in een gouden lijstje met de naam ernaast (alleen beamer). */
+#kaartvan { display: flex; align-items: center; gap: 1.2vw; margin-top: 3.5vh; font-size: clamp(1.1rem, 1.7vw, 1.8rem); color: var(--zacht); font-weight: 600; }
+#kaartvan[hidden] { display: none; }
+#kaartvan img { width: clamp(5rem, 11vh, 9rem); height: clamp(5rem, 11vh, 9rem); object-fit: cover; object-position: 50% 25%; border-radius: 50%; box-shadow: 0 0 0 0.45vh var(--goud), 0 1.2vh 3vh #0007; }
+#kaartvan b { color: var(--ivoor); font-family: var(--kop); font-weight: 900; font-size: 1.35em; }
+#kaartvan + #kaarten { margin-top: 3.5vh; }
