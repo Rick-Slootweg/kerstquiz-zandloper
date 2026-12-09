@@ -71,6 +71,7 @@
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="lib/confetti.min.js"></script>
+<script src="ingebed.js"></script>
 <script src="gedeeld.js"></script>
 <script>
 (function () {
@@ -88,6 +89,8 @@
 
   let ik = null;
   try { ik = JSON.parse(localStorage.getItem(OPSLAG)); } catch {}
+  // In De Kerstquiz is het team al aangemeld: niet opnieuw vragen.
+  if (window.KQ && KQ.actief && KQ.ik) { ik = { id: KQ.ik.id, naam: String(KQ.ik.naam).slice(0, 16), spelers: KQ.ik.spelers || [] }; localStorage.setItem(OPSLAG, JSON.stringify(ik)); }
   let staat = null;
   let gezienOp = 0;
   let eindOp = 0;
