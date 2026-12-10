@@ -373,3 +373,10 @@ h1, h2, h3, .merk { font-family: var(--kop); font-weight: 900; text-transform: u
 
 /* In De Kerstquiz zijn de teams er al en openen de telefoons de ronde vanzelf: geen QR-code. */
 .ingebed .qrkaart { display: none !important; }
+
+/* Doorlopend effect op de lobbytitel, net als in de aankondiging van De Kerstquiz (10 dec 2026):
+   een koperen streep onder de titel loopt leeg als zand en vult zich weer. */
+#lobby h1.merk { width: fit-content; padding-bottom: 0.08em; background: linear-gradient(var(--goud), var(--goud)) no-repeat 0 100% / 100% 0.07em; animation: kqZand 9s linear 1s infinite; }
+@keyframes kqZand { 0% { background-size: 100% 0.07em; background-position: 100% 100%; } 80% { background-size: 0% 0.07em; background-position: 100% 100%; }
+  80.1% { background-size: 0% 0.07em; background-position: 0 100%; } 95%, 100% { background-size: 100% 0.07em; background-position: 0 100%; } }
+@media (prefers-reduced-motion: reduce) { #lobby h1.merk { animation: none !important; } }
