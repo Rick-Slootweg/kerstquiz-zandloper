@@ -196,6 +196,8 @@
     $(pre + "-naam").textContent = t.naam + " · " + S.getal(t.totaal);
   }
 
+  // Los potje "wie het eerst 15 punten heeft": dan is er geen vast aantal rondes.
+  const rondeTekst = (s) => s.doel ? "Ronde " + s.ronde + " · eerst naar " + s.doel + " punten" : "Ronde " + s.ronde + " van " + s.rondes;
   function teken() {
     if (!ik || wijzigen) return toon("s-meld");
     const t = mijnTeam();
@@ -216,7 +218,7 @@
     if (wij && (staat.fase === "klaar" || staat.fase === "aftel")) {
       toon("s-klaar");
       kopTeam("k", t);
-      $("k-label").textContent = "Ronde " + staat.ronde + " van " + staat.rondes;
+      $("k-label").textContent = rondeTekst(staat);
       const wie = RANG[staat.ronde - 1] || staat.ronde + "e";
       if (staat.fase === "klaar") {
         const aan = staat.uitlegger ? `<b>${S.esc(staat.uitlegger)}</b>` : `de <b>${wie} uitlegger</b>`;
@@ -257,7 +259,7 @@
     // Een ander team is aan de beurt.
     toon("s-kijk");
     kopTeam("v", t);
-    $("v-label").textContent = "Ronde " + staat.ronde + " van " + staat.rondes;
+    $("v-label").textContent = rondeTekst(staat);
     const ander = S.esc(staat.aanZetNaam);
     $("v-kop").innerHTML = `<span style="color:${staat.aanZetKleur}">${ander}</span> is aan de beurt`;
     $("v-tekst").innerHTML = {
