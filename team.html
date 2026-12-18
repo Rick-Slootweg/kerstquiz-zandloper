@@ -18,6 +18,10 @@
   .kop .muts { margin: 26px 4px 0 0; }
   .muts::after { content: ""; position: absolute; left: -8%; top: -46%; width: 100%; height: 82%; transform: rotate(-14deg);
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 82'%3E%3Cpath d='M10 64 C16 34 40 8 74 12 C88 14 96 26 93 44 C86 32 72 29 63 35 C71 45 79 56 86 64 Z' fill='%23d22b2b'/%3E%3Cpath d='M24 50 C34 30 52 18 72 18' stroke='%23ff6b6b' stroke-width='4' fill='none' stroke-linecap='round' opacity='.6'/%3E%3Crect x='4' y='58' width='88' height='19' rx='9.5' fill='%23fbf7ef'/%3E%3Ccircle cx='93' cy='46' r='8.5' fill='%23fbf7ef'/%3E%3C/svg%3E") no-repeat center / contain; pointer-events: none; }
+  .lijst .muts { margin-top: 14px; }
+  .lijst .ikfoto { width: 44px; height: 44px; border-width: 2px; }
+  .lijst .metfoto { padding-top: 22px; }
+  #s-kijk .muts.groot .ikfoto { width: 30vw; height: 30vw; max-width: 150px; max-height: 150px; }
   #w-foto { margin-top: 18px; display: grid; justify-items: center; gap: 12px; }
 </style>
 </head>
@@ -50,7 +54,7 @@
       <span class="muts groot" hidden><img class="ikfoto groot" id="w-fotobeeld" alt="Jouw foto"></span>
       <label class="knop omlijnd" for="foto-kies" id="w-fotoknop">Kies je foto</label>
       <input type="file" id="foto-kies" accept="image/*" hidden>
-      <p class="uitleg" style="font-size:.85rem;margin:0">Je foto blijft op deze telefoon en gaat nergens heen.</p>
+      <p class="uitleg" style="font-size:.85rem;margin:0">Je foto gaat alleen naar de telefoons van dit potje en wordt nergens bewaard.</p>
     </div>
   </div>
 </section>
@@ -80,6 +84,7 @@
   <div class="kop"><span class="mijn"><span class="stip" id="v-stip"></span><span id="v-naam"></span></span><span class="tijd cijfer" id="v-tijd"></span></div>
   <div class="midden" style="text-align:center">
     <div class="label" id="v-label"></div>
+    <span class="muts groot" hidden><img class="ikfoto groot" id="v-foto" alt=""></span>
     <div class="groot" id="v-kop"></div>
     <p class="uitleg" id="v-tekst"></p>
     <div class="lijst" id="v-lijst"></div>
@@ -123,6 +128,11 @@
   S.zand($("k-loper").querySelector(".loper"), 1);
 
   function opBericht(m) {
+    // Los potje: de foto's van de anderen (alleen in het geheugen, niet bewaard).
+    if (m && m.type === "foto" && m.id && typeof m.foto === "string" && m.foto.startsWith("data:image/jpeg") && m.foto.length < 60000) {
+      fotos[m.id] = m.foto; teken(); return;
+    }
+    if (m && m.type === "fotovraag") { stuurFoto(); return; }
     if (!m || m.type !== "staat") return;
     gezienOp = Date.now();
     const vorig = staat;
@@ -146,6 +156,8 @@
         else verb.stuur({ type: "tik", id: ik.id, beurt: b, i, goed: mijnTikken[sl] });
       });
     } else mijnTikken = {};
+    // Eerste keer in een los potje: eigen foto rondsturen en die van de anderen vragen.
+    if (ik && m.doel && !fotoGedeeld) { fotoGedeeld = true; stuurFoto(); verb.stuur({ type: "fotovraag" }); }
     teken();
   }
 
@@ -221,6 +233,24 @@
   // Eigen foto (alleen in een los potje): gekozen uit de fotorol, verkleind en alleen op deze telefoon bewaard.
   const FOTO = "zandloper-foto";
   let foto = ""; try { foto = localStorage.getItem(FOTO) || ""; } catch {}
+  // De foto's van het potje (Ricks akkoord 18 dec): een kleine versie gaat via het live kanaal naar de andere
+  // telefoons. Supabase stuurt hem alleen door; niemand bewaart hem behalve de eigen telefoon.
+  const fotos = {};
+  let fotoGedeeld = false, klein = "", kleinVan = "";
+  function stuurFoto() {
+    if (!ik || !foto || !(staat && staat.doel)) return;
+    if (kleinVan === foto) return verb.stuur({ type: "foto", id: ik.id, foto: klein });
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas"); c.width = c.height = 160;
+      c.getContext("2d").drawImage(img, 0, 0, 160, 160);
+      klein = c.toDataURL("image/jpeg", 0.8); kleinVan = foto;
+      verb.stuur({ type: "foto", id: ik.id, foto: klein });
+    };
+    img.src = foto;
+  }
+  const fotoVan = (id) => (ik && id === ik.id ? foto : fotos[id]) || "";
+  const mutsje = (src, klasse) => `<span class="muts ${klasse || ""}"><img class="ikfoto ${klasse || ""}" src="${src}" alt=""></span>`;
   function toonFoto() {
     const los = !!(staat && staat.doel);
     ["u-foto", "k-foto", "w-fotobeeld"].forEach((id) => {
@@ -246,6 +276,7 @@
       try { localStorage.setItem(FOTO, foto); } catch {}
       URL.revokeObjectURL(url);
       toonFoto();
+      stuurFoto();
     };
     img.onerror = () => URL.revokeObjectURL(url);
     img.src = url;
@@ -316,6 +347,9 @@
     $("v-label").textContent = rondeTekst(staat);
     const ander = S.esc(staat.aanZetNaam);
     $("v-kop").innerHTML = `<span style="color:${staat.aanZetKleur}">${ander}</span> is aan de beurt`;
+    const hunFoto = staat.doel ? fotoVan(staat.aanZet) : "";
+    $("v-foto").parentElement.hidden = !hunFoto;
+    if (hunFoto && $("v-foto").getAttribute("src") !== hunFoto) $("v-foto").src = hunFoto;
     $("v-tekst").innerHTML = {
       klaar: "Even wachten tot de uitlegger klaar is.",
       aftel: "Daar gaat ie…",
@@ -342,13 +376,14 @@
   const plaatsVan = (x) => 1 + staat.teams.filter((y) => y.totaal > x.totaal).length;
   function ranglijst() {
     const rang = [...staat.teams].sort((a, b) => b.totaal - a.totaal);
-    return rang.map((x, i) => `<div class="rij ${x.id === ik.id ? "wij" : ""}" style="animation-delay:${100 + i * 80}ms"><span class="plaats">${plaatsVan(x)}</span><span class="stip" style="background:${x.kleur};color:${x.kleur}"></span><span class="naam">${S.esc(x.naam)}</span><b>${S.getal(x.totaal)}</b></div>`).join("");
+    return rang.map((x, i) => `<div class="rij ${x.id === ik.id ? "wij" : ""} ${staat.doel && fotoVan(x.id) ? "metfoto" : ""}" style="animation-delay:${100 + i * 80}ms"><span class="plaats">${plaatsVan(x)}</span>${staat.doel && fotoVan(x.id) ? mutsje(fotoVan(x.id)) : `<span class="stip" style="background:${x.kleur};color:${x.kleur}"></span>`}<span class="naam">${S.esc(x.naam)}</span><b>${S.getal(x.totaal)}</b></div>`).join("");
   }
 
   function tekenEinde(t) {
     toon("s-kijk");
     kopTeam("v", t);
     $("v-label").textContent = "Eindstand";
+    $("v-foto").parentElement.hidden = true;
     if (!staat.klaarOp) { $("v-kop").textContent = "Kijk naar het grote scherm…"; $("v-tekst").textContent = ""; zetLijst(""); return; }
     const plaats = plaatsVan(t);
     const gedeeld = staat.teams.filter((y) => y.totaal === t.totaal).length > 1;
