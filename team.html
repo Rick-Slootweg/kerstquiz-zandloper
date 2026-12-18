@@ -52,7 +52,9 @@
     <button class="knop omlijnd" id="w-wijzig" hidden>Spelers aanpassen</button>
     <div id="w-foto" hidden>
       <span class="muts groot" hidden><img class="ikfoto groot" id="w-fotobeeld" alt="Jouw foto"></span>
-      <label class="knop omlijnd" for="foto-kies" id="w-fotoknop">Kies je foto</label>
+      <label class="knop vol" for="foto-maak" id="w-fotoknop">Maak een selfie</label>
+      <input type="file" id="foto-maak" accept="image/*" capture="user" hidden>
+      <label class="knop omlijnd" for="foto-kies">Kies uit je foto's</label>
       <input type="file" id="foto-kies" accept="image/*" hidden>
       <p class="uitleg" style="font-size:.85rem;margin:0">Je foto gaat alleen naar de telefoons van dit potje en wordt nergens bewaard.</p>
     </div>
@@ -260,9 +262,9 @@
     });
     $("k-loper").hidden = los && !!foto;
     $("w-foto").hidden = !los;
-    $("w-fotoknop").textContent = foto ? "Andere foto" : "Kies je foto";
+    $("w-fotoknop").textContent = foto ? "Nieuwe selfie" : "Maak een selfie";
   }
-  $("foto-kies").onchange = (e) => {
+  $("foto-maak").onchange = $("foto-kies").onchange = (e) => {
     const f = e.target.files && e.target.files[0];
     e.target.value = "";
     if (!f) return;
